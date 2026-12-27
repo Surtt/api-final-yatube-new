@@ -1,7 +1,7 @@
 from django.urls import include, path
 from rest_framework import routers
 
-from .views import CommentViewSet, GroupViewSet, PostViewSet
+from .views import CommentViewSet, FollowViewSet, GroupViewSet, PostViewSet
 
 router_v1 = routers.DefaultRouter()
 
@@ -10,6 +10,7 @@ router_v1.register(r'posts', PostViewSet, basename='posts')
 router_v1.register(
     r'posts/(?P<post_id>\d+)/comments', CommentViewSet, basename='comments'
 )
+router_v1.register(r'follow', FollowViewSet, basename='follow')
 
 urlpatterns_v1 = [
     path('', include(router_v1.urls)),
