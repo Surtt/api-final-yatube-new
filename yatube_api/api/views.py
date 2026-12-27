@@ -1,7 +1,9 @@
-from posts.models import Group
+from posts.models import Group, Post
 from rest_framework import permissions, viewsets
+from rest_framework.pagination import LimitOffsetPagination
 
-from .serializers import GroupSerializer
+from .permissions import IsAuthorOrReadOnly
+from .serializers import GroupSerializer, PostSerializer
 
 
 class GroupViewSet(viewsets.ReadOnlyModelViewSet):
@@ -10,3 +12,18 @@ class GroupViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Group.objects.all()
     serializer_class = GroupSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+
+class PostViewSet(viewsets.ModelViewSet):
+    """ViewSet for managing posts."""
+
+    queryset = Post.objects.all()
+    serializer_class = PostSerializer
+    permission_classes = [
+        permissions.IsAuthenticatedOrReadOnly,
+        IsAuthorOrReadOnly,
+    ]
+    pagination_class = LimitOffsetPagination
+
+    def perform_create(self, serializer):
+        serializer.save(author=self.request.user)
