@@ -117,3 +117,7 @@ python manage.py runserver
   "following": "author"
 }
 ```
+
+## Автор
+
+Alexander Sergeev, [GitHub](https://github.com/Surtt)

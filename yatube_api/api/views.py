@@ -1,9 +1,10 @@
-from posts.models import Follow, Group, Post
 from rest_framework import filters, mixins, permissions, viewsets
 from rest_framework.generics import get_object_or_404
 from rest_framework.pagination import LimitOffsetPagination
 
-from .permissions import IsAuthorOrReadOnly
+from posts.models import Group, Post
+
+from .permissions import IsAuthenticatedAuthorOrReadOnly
 from .serializers import (
     CommentSerializer,
     FollowSerializer,
@@ -12,37 +13,35 @@ from .serializers import (
 )
 
 
+class AuthoredContentViewSet(viewsets.ModelViewSet):
+    """Base ViewSet for content that only its author can edit."""
+
+    permission_classes = (IsAuthenticatedAuthorOrReadOnly,)
+
+
 class GroupViewSet(viewsets.ReadOnlyModelViewSet):
     """ViewSet for managing groups."""
 
     queryset = Group.objects.all()
     serializer_class = GroupSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = (permissions.AllowAny,)
 
 
-class PostViewSet(viewsets.ModelViewSet):
+class PostViewSet(AuthoredContentViewSet):
     """ViewSet for managing posts."""
 
     queryset = Post.objects.all()
     serializer_class = PostSerializer
-    permission_classes = [
-        permissions.IsAuthenticatedOrReadOnly,
-        IsAuthorOrReadOnly,
-    ]
     pagination_class = LimitOffsetPagination
 
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)
 
 
-class CommentViewSet(viewsets.ModelViewSet):
+class CommentViewSet(AuthoredContentViewSet):
     """ViewSet for managing comments."""
 
     serializer_class = CommentSerializer
-    permission_classes = [
-        permissions.IsAuthenticatedOrReadOnly,
-        IsAuthorOrReadOnly,
-    ]
 
     def get_post(self):
         post_id = self.kwargs.get('post_id')
@@ -61,16 +60,12 @@ class FollowViewSet(
     """ViewSet for managing follows."""
 
     serializer_class = FollowSerializer
-    permission_classes = [
-        permissions.IsAuthenticated,
-    ]
-    filter_backends = [
-        filters.SearchFilter,
-    ]
-    search_fields = ['following__username']
+    permission_classes = (permissions.IsAuthenticated,)
+    filter_backends = (filters.SearchFilter,)
+    search_fields = ('following__username',)
 
     def get_queryset(self):
-        return Follow.objects.filter(user=self.request.user)
+        return self.request.user.follows.all()
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)

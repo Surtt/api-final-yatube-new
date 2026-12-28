@@ -1,8 +1,11 @@
 from rest_framework import permissions
 
 
-class IsAuthorOrReadOnly(permissions.BasePermission):
-    def has_object_permission(self, request, view, obj):
-        if request.method in permissions.SAFE_METHODS:
-            return True
-        return obj.author == request.user
+class IsAuthenticatedAuthorOrReadOnly(permissions.IsAuthenticatedOrReadOnly):
+    """Allow anyone to read, but only the author to edit."""
+
+    def has_object_permission(self, request, view, publication):
+        return (
+            request.method in permissions.SAFE_METHODS
+            or publication.author == request.user
+        )
